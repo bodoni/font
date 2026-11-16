@@ -86,3 +86,13 @@ fn adobe_blank() {
         ],
     );
 }
+
+#[test]
+fn noto_color_emoji() {
+    let mut file = setup(Fixture::NotoColorEmoji);
+    let values = ok!(file[0].characters());
+    assert!(values.iter().any(|value| match value {
+        Character::Scalar(value) => *value == '\u{1F600}',
+        Character::Range((start, end)) => (*start..=*end).contains(&'\u{1F600}'),
+    }));
+}
