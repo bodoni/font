@@ -1,8 +1,8 @@
 use std::io::Result;
-use std::ops::{Deref, DerefMut};
+use std::ops::DerefMut;
 
 use opentype::truetype::Tag;
-use opentype::truetype::tables::FontHeader;
+use typeface::value::Write as _;
 
 use crate::formats::opentype::cache::{Cache, Reference};
 use crate::formats::opentype::{
@@ -121,82 +121,31 @@ where
     F: Fn(&Tag) -> Disposition,
 {
     let mut cache = font.cache.borrow_mut();
-
-    let offsets_position = tape.position()?;
-    let mut offsets = cache.backend.offsets.clone();
-
-    let mut font_header_position = None;
-    let mut font_header = *cache.font_header()?.borrow();
-    font_header.checksum_adjustment = 0;
-
-    tape.give(&offsets)?;
-    let size = tape.position()? - offsets_position;
-    pad(tape, size as usize)?;
-
-    let mut other = cache.tape.borrow_mut();
-    for record in offsets.records.iter_mut() {
-        let position = tape.position()?;
+    let version = Tag::from(cache.backend.offsets.header.version);
+    let records = cache.backend.offsets.records.clone();
+    let mut tables = Vec::with_capacity(records.len());
+    for record in records {
         let disposition = if record.tag == b"head" {
-            font_header_position = Some(position);
             Disposition::Update
         } else {
             dispose(&record.tag)
         };
-        match disposition {
+        let data = match disposition {
             Disposition::Retain => {
+                let mut other = cache.tape.borrow_mut();
                 other.jump(record.offset as u64)?;
-                copy(other.deref_mut(), tape, record.size as u64)?;
+                other.take_bytes(record.size as usize)?
             }
             Disposition::Update => match &*record.tag {
-                b"head" => tape.give(&font_header)?,
+                b"head" => cache.font_header()?.borrow().to_bytes()?,
                 b"name" => match cache.names.as_ref() {
-                    Some(table) => tape.give(table.borrow().deref())?,
+                    Some(table) => table.borrow().to_bytes()?,
                     _ => raise!("found no update for {:?}", record.tag),
                 },
                 _ => raise!("updating {:?} is not supported yet", record.tag),
             },
-        }
-        record.offset = position as _;
-        record.size = (tape.position()? - position) as _;
-        pad(tape, record.size as usize)?;
-        if disposition == Disposition::Update {
-            record.checksum = record.checksum(tape)?;
-        }
+        };
+        tables.push((record.tag, data));
     }
-
-    tape.jump(offsets_position)?;
-    tape.give(&offsets)?;
-
-    let font_header_position = match font_header_position {
-        Some(value) => value,
-        _ => raise!("found no font header"),
-    };
-
-    tape.jump(offsets_position)?;
-    let checksum = FontHeader::checksum(tape)?;
-    font_header.checksum_adjustment = FontHeader::CHECKSUM_ADJUSTMENT.wrapping_sub(checksum);
-    tape.jump(font_header_position)?;
-    tape.give(&font_header)?;
-
-    Ok(())
-}
-
-fn copy<T, U>(source: &mut T, destination: &mut U, size: u64) -> Result<()>
-where
-    T: crate::Read + 'static,
-    U: crate::Read + crate::Write,
-{
-    let mut source = std::io::Read::take(source.by_ref(), size);
-    std::io::copy(&mut source, destination)?;
-    Ok(())
-}
-
-fn pad<T: crate::Write>(tape: &mut T, size: usize) -> Result<()> {
-    match size % 4 {
-        1 => tape.give_bytes(&[0, 0, 0])?,
-        2 => tape.give_bytes(&[0, 0])?,
-        3 => tape.give_bytes(&[0])?,
-        _ => {}
-    }
-    Ok(())
+    opentype::truetype::write(tape, version, tables)
 }

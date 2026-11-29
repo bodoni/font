@@ -346,8 +346,8 @@ impl Table for opentype::tables::glyph_substitution::Type {
                     directory,
                 ));
             }
-            _ => {
-                return None;
+            Type::ExtensionSubstitution(table) => {
+                return table.table.extract(directory);
             }
         }
         Some(values)
@@ -366,22 +366,9 @@ where
 fn unclass(value: &Class) -> (BTreeMap<u16, Glyph>, BTreeMap<GlyphID, u16>) {
     let mut forward = BTreeMap::<_, BTreeSet<_>>::default();
     let mut reverse = BTreeMap::default();
-    match value {
-        Class::Format1(value) => {
-            let range = value.start_glyph_id..value.start_glyph_id + value.glyph_count;
-            for (glyph_id, class_index) in range.zip(value.indices.iter().cloned()) {
-                forward.entry(class_index).or_default().insert(glyph_id);
-                reverse.insert(glyph_id, class_index);
-            }
-        }
-        Class::Format2(value) => {
-            for record in &value.records {
-                for glyph_id in record.start_glyph_id..=record.end_glyph_id {
-                    forward.entry(record.index).or_default().insert(glyph_id);
-                    reverse.insert(glyph_id, record.index);
-                }
-            }
-        }
+    for (glyph_id, class_index) in value.iter() {
+        forward.entry(class_index).or_default().insert(glyph_id);
+        reverse.insert(glyph_id, class_index);
     }
     (
         forward
@@ -397,14 +384,6 @@ fn unclass(value: &Class) -> (BTreeMap<u16, Glyph>, BTreeMap<GlyphID, u16>) {
     )
 }
 
-fn uncover(value: &Coverage) -> Box<dyn Iterator<Item = GlyphID> + '_> {
-    match value {
-        Coverage::Format1(value) => Box::new(value.glyph_ids.iter().cloned()),
-        Coverage::Format2(value) => Box::new(
-            value
-                .records
-                .iter()
-                .flat_map(|record| record.start_glyph_id..=record.end_glyph_id),
-        ),
-    }
+fn uncover(value: &Coverage) -> impl Iterator<Item = GlyphID> + '_ {
+    value.iter().map(|(glyph_id, _)| glyph_id)
 }

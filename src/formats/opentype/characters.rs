@@ -2,10 +2,7 @@
 
 use std::io::Result;
 
-use opentype::truetype::tables::character_mapping::Encoding;
-
 use crate::formats::opentype::cache::Cache;
-use crate::formats::opentype::mapping;
 
 /// A Unicode character.
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
@@ -18,13 +15,7 @@ pub enum Character {
 pub type Characters = Vec<Character>;
 
 pub(crate) fn read<T: crate::Read>(cache: &mut Cache<T>) -> Result<Vec<Character>> {
-    let ranges = match mapping::select(&cache.character_mapping()?.borrow())? {
-        Encoding::Format0(encoding) => encoding.characters(),
-        Encoding::Format4(encoding) => encoding.characters(),
-        Encoding::Format6(encoding) => encoding.characters(),
-        Encoding::Format12(encoding) => encoding.characters(),
-        _ => unreachable!(),
-    };
+    let ranges = cache.character_mapping()?.borrow().select()?.characters()?;
     compress(ranges)
 }
 
