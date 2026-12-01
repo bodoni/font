@@ -328,7 +328,7 @@ impl Table for opentype::tables::glyph_substitution::Type {
                     ));
                 }
             }
-            Type::ReverseChainedContextualSubstibution(table) => {
+            Type::ReverseChainedContextualSubstitution(table) => {
                 let mut value = table
                     .backward_coverages
                     .iter()
