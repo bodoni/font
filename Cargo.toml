@@ -1,6 +1,6 @@
 [package]
 name = "font"
-version = "0.45.1"
+version = "0.45.2"
 edition = "2024"
 license = "Apache-2.0 OR MIT"
 authors = ["Ivan Ukhov <ivan.ukhov@gmail.com>"]

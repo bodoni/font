@@ -15,7 +15,7 @@ pub enum Character {
 pub type Characters = Vec<Character>;
 
 pub(crate) fn read<T: crate::Read>(cache: &mut Cache<T>) -> Result<Vec<Character>> {
-    let ranges = cache.character_mapping()?.borrow().select()?.characters()?;
+    let ranges = cache.character_mapping()?.borrow().select()?.codes()?;
     compress(ranges)
 }
 
