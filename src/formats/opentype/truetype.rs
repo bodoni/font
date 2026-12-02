@@ -1,8 +1,7 @@
 use std::io::Result;
 
-use opentype::truetype::tables::glyph_data::{
-    self, CompositeDescription, GlyphData, SimpleDescription,
-};
+use opentype::truetype::tables::GlyphData;
+use opentype::truetype::tables::glyph_data::{description, glyph};
 
 use crate::formats::opentype::mapping::Forward as Mapping;
 use crate::formats::opentype::metrics::Metrics;
@@ -48,13 +47,13 @@ fn draw_glyph(
     glyph_data: &GlyphData,
     metrics: &Metrics,
     builder: &mut Builder,
-    glyph: &glyph_data::Glyph,
+    glyph: &glyph::Record,
 ) -> Result<()> {
-    use opentype::truetype::tables::glyph_data::Description::*;
-
     match &glyph.description {
-        Composite(description) => draw_composite(glyph_data, metrics, builder, description),
-        Simple(description) => draw_simple(builder, description),
+        description::Record::Composite(description) => {
+            draw_composite(glyph_data, metrics, builder, description)
+        }
+        description::Record::Simple(description) => draw_simple(builder, description),
     }
 }
 
@@ -62,9 +61,9 @@ fn draw_composite(
     glyph_data: &GlyphData,
     metrics: &Metrics,
     builder: &mut Builder,
-    description: &CompositeDescription,
+    description: &description::Composite,
 ) -> Result<()> {
-    use opentype::truetype::tables::glyph_data::{Arguments, Options};
+    use opentype::truetype::tables::glyph_data::component::{Arguments, Options};
 
     for component in description.components.iter() {
         let glyph_id = component.glyph_id;
@@ -93,8 +92,8 @@ fn draw_composite(
     Ok(())
 }
 
-fn draw_simple(builder: &mut Builder, description: &SimpleDescription) -> Result<()> {
-    let SimpleDescription {
+fn draw_simple(builder: &mut Builder, description: &description::Simple) -> Result<()> {
+    let description::Simple {
         end_points,
         flags,
         x,

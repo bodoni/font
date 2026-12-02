@@ -155,7 +155,7 @@ cache! {
     ),
     (
         font_variations -> try_font_variations(),
-        opentype::tables::font_variations::FontVariations,
+        opentype::tables::FontVariations,
         "the font variations",
     ),
     (
@@ -170,12 +170,12 @@ cache! {
     ),
     (
         glyph_positioning -> try_glyph_positioning(),
-        opentype::tables::glyph_positioning::GlyphPositioning,
+        opentype::tables::GlyphPositioning,
         "the glyph positioning",
     ),
     (
         glyph_substitution -> try_glyph_substitution(),
-        opentype::tables::glyph_substitution::GlyphSubstitution,
+        opentype::tables::GlyphSubstitution,
         "the glyph substitution",
     ),
     (

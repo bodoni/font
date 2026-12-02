@@ -7,7 +7,7 @@ use std::io::Cursor;
 use crate::support::Fixture;
 
 mod noto_color_emoji {
-    use font::opentype::truetype::tables::names::Names;
+    use font::opentype::truetype::tables::Names;
 
     use crate::support::{Fixture, setup};
 
@@ -65,7 +65,7 @@ mod noto_color_emoji {
 }
 
 mod source_serif {
-    use font::opentype::truetype::tables::names::Names;
+    use font::opentype::truetype::tables::Names;
 
     use crate::support::{Fixture, setup};
 
@@ -115,7 +115,7 @@ mod source_serif {
 fn write(fixture: Fixture) -> Cursor<Vec<u8>> {
     use font::Case;
     use font::formats::opentype::{Disposition, read, write};
-    use font::opentype::truetype::tables::names::Names;
+    use font::opentype::truetype::tables::Names;
 
     let path = crate::support::path(fixture);
     let file = ok!(File::open(path));

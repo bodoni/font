@@ -1,6 +1,6 @@
 use std::collections::{BTreeMap, BTreeSet};
 
-use opentype::layout::context::Action;
+use opentype::layout::context::action;
 use opentype::layout::{Class, Coverage, Directory};
 use opentype::truetype::GlyphID;
 
@@ -35,7 +35,7 @@ pub trait Table: Sized {
     }
 
     #[inline]
-    fn descend(_: &[Action], _: &Directory<Self>) -> Vec<Glyph> {
+    fn descend(_: &[action::Record], _: &Directory<Self>) -> Vec<Glyph> {
         Default::default()
     }
 }
@@ -73,7 +73,7 @@ impl From<Coverage> for Glyph {
         match value {
             Coverage::Format1(value) => value.glyph_ids.into(),
             Coverage::Format2(value) => value
-                .records
+                .ranges
                 .into_iter()
                 .map(|record| (record.start_glyph_id, record.end_glyph_id))
                 .collect::<Vec<_>>()
@@ -87,11 +87,11 @@ impl Table for opentype::tables::glyph_positioning::Type {}
 impl Table for opentype::tables::glyph_substitution::Type {
     fn extract(&self, directory: &Directory<Self>) -> Option<Rules> {
         use opentype::layout::{ChainedContext, Context};
-        use opentype::tables::glyph_substitution::{SingleSubstitution, Type};
+        use opentype::tables::glyph_substitution::{Type, substitution};
 
         let mut values = Rules::default();
         match self {
-            Type::SingleSubstitution(SingleSubstitution::Format1(table)) => {
+            Type::SingleSubstitution(substitution::Single::Format1(table)) => {
                 values.extend(uncover(&table.coverage).filter_map(|glyph_id| {
                     let other_id = glyph_id as isize + table.delta_glyph_id as isize;
                     GlyphID::try_from(other_id).ok().map(|other_id| {
@@ -102,7 +102,7 @@ impl Table for opentype::tables::glyph_substitution::Type {
                     })
                 }));
             }
-            Type::SingleSubstitution(SingleSubstitution::Format2(table)) => {
+            Type::SingleSubstitution(substitution::Single::Format2(table)) => {
                 values.extend(
                     uncover(&table.coverage)
                         .zip(table.glyph_ids.iter().cloned())
@@ -153,7 +153,7 @@ impl Table for opentype::tables::glyph_substitution::Type {
                 ));
             }
             Type::ContextualSubstitution(Context::Format1(table)) => {
-                values.extend(uncover(&table.coverage).zip(&table.records).flat_map(
+                values.extend(uncover(&table.coverage).zip(&table.rules).flat_map(
                     |(glyph_id, record)| {
                         record
                             .records
@@ -184,7 +184,7 @@ impl Table for opentype::tables::glyph_substitution::Type {
                     )
                     .filter_map(|class_index| {
                         table
-                            .records
+                            .rules
                             .get(class_index as usize)
                             .and_then(|record| record.as_ref().map(|record| (class_index, record)))
                     })
@@ -221,7 +221,7 @@ impl Table for opentype::tables::glyph_substitution::Type {
                 }
             }
             Type::ChainedContextualSubstitution(ChainedContext::Format1(table)) => {
-                values.extend(uncover(&table.coverage).zip(&table.records).flat_map(
+                values.extend(uncover(&table.coverage).zip(&table.rules).flat_map(
                     |(glyph_id, record)| {
                         record
                             .records
@@ -274,7 +274,7 @@ impl Table for opentype::tables::glyph_substitution::Type {
                     )
                     .filter_map(|class_index| {
                         table
-                            .records
+                            .rules
                             .get(class_index as usize)
                             .and_then(|record| record.as_ref().map(|record| (class_index, record)))
                     })

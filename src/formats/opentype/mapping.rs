@@ -2,7 +2,7 @@ use std::collections::{BTreeSet, HashMap};
 use std::io::Result;
 
 use opentype::truetype::GlyphID;
-use opentype::truetype::tables::character_mapping::CharacterMapping;
+use opentype::truetype::tables::CharacterMapping;
 
 pub struct Forward(HashMap<u32, GlyphID>);
 
