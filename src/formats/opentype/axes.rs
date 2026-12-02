@@ -53,7 +53,7 @@ implement!(
 /// A value.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Value {
-    /// The name ID.
+    /// The name identifier.
     pub name_id: NameID,
     /// The default value.
     pub default: Number,
