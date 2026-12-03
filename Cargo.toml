@@ -6,7 +6,6 @@ license = "Apache-2.0 OR MIT"
 authors = ["Ivan Ukhov <ivan.ukhov@gmail.com>"]
 description = "The package provides a builder and parser of fonts."
 documentation = "https://docs.rs/font"
-homepage = "https://github.com/bodoni/font"
 repository = "https://github.com/bodoni/font"
 categories = ["parsing"]
 keywords = ["font", "opentype", "typeface", "typography", "woff"]
