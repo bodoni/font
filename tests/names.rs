@@ -126,7 +126,7 @@ fn write(fixture: Fixture) -> Cursor<Vec<u8>> {
         let table = table.borrow();
         let records = table.iter().map(|(id, value)| (id, ok!(value)));
         let language_tags = table.language_tags().map(Option::unwrap);
-        ok!(Names::from_iter(
+        ok!(Names::from_records(
             records,
             language_tags,
             &mut Default::default(),
