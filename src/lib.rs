@@ -29,7 +29,7 @@ pub extern crate opentype;
 pub extern crate webtype;
 
 #[macro_use(dereference, error, raise)]
-extern crate typeface;
+extern crate bytewise;
 
 pub mod formats;
 pub mod glyph;
@@ -40,7 +40,7 @@ mod metrics;
 mod offset;
 mod timestamps;
 
-pub use typeface::tape::{Read, Write};
+pub use bytewise::tape::{Read, Write};
 
 pub use self::file::File;
 pub use self::font::{Case, Font};

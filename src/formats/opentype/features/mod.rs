@@ -108,13 +108,13 @@ where
     T: Table,
 {
     let graphs = process_graphs(directory, mapping, lookups);
-    for (i, header) in directory.scripts.headers.iter().enumerate() {
+    for header in directory.scripts().headers.iter() {
         scripts
             .entry(Script::from_tag(&header.tag))
             .or_default()
             .extend(process_script(
                 directory,
-                &directory.scripts.records[i],
+                &header.record,
                 languages,
                 features,
                 &graphs,
@@ -136,7 +136,7 @@ where
     T: Table,
 {
     let graphs: Vec<Vec<Option<Rules>>> = directory
-        .lookups
+        .lookups()
         .records
         .iter()
         .map(|record| {
@@ -174,7 +174,7 @@ fn process_script<T>(
             0
         } + record.language_headers.len(),
     );
-    if let Some(record) = record.default_language.as_ref() {
+    if let Some(record) = record.default_language.as_deref() {
         indices.push(append(
             languages,
             (
@@ -183,12 +183,12 @@ fn process_script<T>(
             ),
         ));
     }
-    for (j, header) in record.language_headers.iter().enumerate() {
+    for header in record.language_headers.iter() {
         indices.push(append(
             languages,
             (
                 Language::from_tag(&header.tag),
-                process_language(directory, &record.language_records[j], features, graphs)?,
+                process_language(directory, &header.record, features, graphs)?,
             ),
         ))
     }
@@ -210,16 +210,8 @@ fn process_language<T>(
         .iter()
         .cloned()
         .map(usize::from)
-        .filter_map(|index| {
-            if let (Some(header), Some(record)) = (
-                directory.features.headers.get(index),
-                directory.features.records.get(index),
-            ) {
-                Some((header, record))
-            } else {
-                None
-            }
-        })
+        .filter_map(|index| directory.features().headers.get(index))
+        .map(|header| (header, &*header.record))
         .map(|(header, record)| {
             append(
                 features,

@@ -117,7 +117,7 @@ macro_rules! cache(
                         _ => return Ok(None),
                     };
                 )+
-                self.$field = match self.backend.take_given::<_, $type>(
+                self.$field = match self.backend.take_given::<_, $type, _>(
                     self.tape.borrow_mut().deref_mut(),
                     ($(&$argument.borrow()),+)
                 )? {

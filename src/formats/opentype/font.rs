@@ -1,8 +1,8 @@
 use std::io::Result;
 use std::ops::DerefMut;
 
+use bytewise::value::Write as _;
 use opentype::truetype::Tag;
-use typeface::value::Write as _;
 
 use crate::formats::opentype::cache::{Cache, Reference};
 use crate::formats::opentype::{
@@ -121,7 +121,7 @@ where
     F: Fn(&Tag) -> Disposition,
 {
     let mut cache = font.cache.borrow_mut();
-    let version = Tag::from(cache.backend.offsets.header.version);
+    let version = Tag::from(cache.backend.offsets.version);
     let records = cache.backend.offsets.records.clone();
     let mut tables = Vec::with_capacity(records.len());
     for record in records {

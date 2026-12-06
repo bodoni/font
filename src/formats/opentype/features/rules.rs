@@ -213,7 +213,11 @@ impl Table for opentype::tables::glyph_substitution::Type {
             }
             Type::ContextualSubstitution(Context::Format3(table)) => {
                 if table.action_count > 0 {
-                    let value = table.coverages.iter().cloned().map(Glyph::from).collect();
+                    let value = table
+                        .coverages
+                        .iter()
+                        .map(|coverage| Glyph::from((**coverage).clone()))
+                        .collect();
                     values.insert(Self::ascend(
                         Rule::Simple((value, Self::descend(&table.actions, directory))),
                         directory,
@@ -258,13 +262,21 @@ impl Table for opentype::tables::glyph_substitution::Type {
                 ));
             }
             Type::ChainedContextualSubstitution(ChainedContext::Format2(table)) => {
-                let (backward_classes, _) = unclass(&table.backward_class);
+                let (backward_classes, _) = table
+                    .backward_class
+                    .as_deref()
+                    .map(unclass)
+                    .unwrap_or_default();
                 let backward_classes = &backward_classes;
 
                 let (classes, mapping) = unclass(&table.class);
                 let classes = &classes;
 
-                let (forward_classes, _) = unclass(&table.forward_class);
+                let (forward_classes, _) = table
+                    .forward_class
+                    .as_deref()
+                    .map(unclass)
+                    .unwrap_or_default();
                 let forward_classes = &forward_classes;
 
                 values.extend(
@@ -316,12 +328,21 @@ impl Table for opentype::tables::glyph_substitution::Type {
                     let mut value = table
                         .backward_coverages
                         .iter()
-                        .cloned()
                         .rev()
-                        .map(Glyph::from)
+                        .map(|coverage| Glyph::from((**coverage).clone()))
                         .collect::<Vec<_>>();
-                    value.extend(table.coverages.iter().cloned().map(Glyph::from));
-                    value.extend(table.forward_coverages.iter().cloned().map(Glyph::from));
+                    value.extend(
+                        table
+                            .coverages
+                            .iter()
+                            .map(|coverage| Glyph::from((**coverage).clone())),
+                    );
+                    value.extend(
+                        table
+                            .forward_coverages
+                            .iter()
+                            .map(|coverage| Glyph::from((**coverage).clone())),
+                    );
                     values.insert(Self::ascend(
                         Rule::Simple((value, Self::descend(&table.actions, directory))),
                         directory,
@@ -332,12 +353,16 @@ impl Table for opentype::tables::glyph_substitution::Type {
                 let mut value = table
                     .backward_coverages
                     .iter()
-                    .cloned()
                     .rev()
-                    .map(Glyph::from)
+                    .map(|coverage| Glyph::from((**coverage).clone()))
                     .collect::<Vec<_>>();
-                value.push(table.coverage.clone().into());
-                value.extend(table.forward_coverages.iter().cloned().map(Glyph::from));
+                value.push((*table.coverage).clone().into());
+                value.extend(
+                    table
+                        .forward_coverages
+                        .iter()
+                        .map(|coverage| Glyph::from((**coverage).clone())),
+                );
                 values.insert(Self::ascend(
                     Rule::Simple((
                         value,
