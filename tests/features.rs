@@ -2719,7 +2719,7 @@ fn flatten(values: &BTreeSet<Option<Sample>>) -> String {
 }
 
 fn escape(value: char) -> String {
-    if !value.is_control() && !value.is_whitespace() && (value as usize) < 0xFF {
+    if !value.is_control() && !value.is_whitespace() && (value as usize) < 0xff {
         value.to_string()
     } else {
         format!("{:0x}", value as u32)
