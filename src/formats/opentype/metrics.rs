@@ -33,10 +33,10 @@ pub fn read<T: crate::Read>(cache: &mut Cache<T>) -> Result<crate::Metrics> {
         (@version0 $($version:ident),+) => (
             match &*windows_metrics {
                 $(WindowsMetrics::$version(table) => (
-                    table.windows_ascender.into(),
+                    table.windows_ascent.into(),
                     table.typographic_ascender.into(),
                     table.typographic_descender.into(),
-                    -Number::from(table.windows_descender),
+                    -Number::from(table.windows_descent),
                     table.typographic_line_gap.into(),
                 ),)*
             }

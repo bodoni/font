@@ -1,6 +1,6 @@
 [package]
 name = "font"
-version = "0.48.0"
+version = "0.49.0"
 edition = "2024"
 license = "Apache-2.0 OR MIT"
 authors = ["Ivan Ukhov <ivan.ukhov@gmail.com>"]
@@ -17,5 +17,5 @@ webtype = ["dep:webtype"]
 
 [dependencies]
 bytewise = "0.8.2"
-opentype = { version = "0.46", features = ["default-language"] }
-webtype = { version = "0.24", optional = true }
+opentype = { version = "0.48", features = ["default-language"] }
+webtype = { version = "0.25", optional = true }

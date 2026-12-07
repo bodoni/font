@@ -70,30 +70,30 @@ pub(super) fn draw(
     while let Some((operator, operands)) = program.next()? {
         let count = operands.len();
         match operator {
-            RMoveTo | HMoveTo | VMoveTo => builder.flush(),
+            RelativeMoveTo | HorizontalMoveTo | VerticalMoveTo => builder.flush(),
             _ => {}
         }
         match operator {
-            RMoveTo => {
+            RelativeMoveTo => {
                 expect!(count == 2 || !clear && count == 3);
                 build!(move_relative((operands[0], operands[1])));
             }
-            HMoveTo => {
+            HorizontalMoveTo => {
                 expect!(count == 1 || !clear && count == 2);
                 build!(move_relative((operands[0], 0.0)));
             }
-            VMoveTo => {
+            VerticalMoveTo => {
                 expect!(count == 1 || !clear && count == 2);
                 build!(move_relative((0.0, operands[0])));
             }
-            RLineTo => {
+            RelativeLineTo => {
                 expect!(count % 2 == 0);
                 for i in 0..(count / 2) {
                     let j = 2 * i;
                     build!(add_linear((operands[j], operands[j + 1])));
                 }
             }
-            HLineTo => {
+            HorizontalLineTo => {
                 for (i, operand) in operands.iter().enumerate().take(count) {
                     if i % 2 == 0 {
                         build!(add_linear((*operand, 0.0)));
@@ -102,7 +102,7 @@ pub(super) fn draw(
                     }
                 }
             }
-            VLineTo => {
+            VerticalLineTo => {
                 for (i, operand) in operands.iter().enumerate().take(count) {
                     if i % 2 == 1 {
                         build!(add_linear((*operand, 0.0)));
@@ -111,7 +111,7 @@ pub(super) fn draw(
                     }
                 }
             }
-            RRCurveTo => {
+            RelativeRelativeCurveTo => {
                 expect!(count % 6 == 0);
                 for i in 0..(count / 6) {
                     let j = 6 * i;
@@ -122,7 +122,7 @@ pub(super) fn draw(
                     ));
                 }
             }
-            HHCurveTo => {
+            HorizontalHorizontalCurveTo => {
                 let (offset, first) = if count % 4 == 0 {
                     (0, 0.0)
                 } else {
@@ -139,7 +139,7 @@ pub(super) fn draw(
                     ));
                 }
             }
-            HVCurveTo => {
+            HorizontalVerticalCurveTo => {
                 let (steps, last) = if count % 4 == 0 {
                     (count / 4, 0.0)
                 } else {
@@ -164,7 +164,7 @@ pub(super) fn draw(
                     }
                 }
             }
-            VHCurveTo => {
+            VerticalHorizontalCurveTo => {
                 let (steps, last) = if count % 4 == 0 {
                     (count / 4, 0.0)
                 } else {
@@ -189,7 +189,7 @@ pub(super) fn draw(
                     }
                 }
             }
-            VVCurveTo => {
+            VerticalVerticalCurveTo => {
                 let (offset, first) = if count % 4 == 0 {
                     (0, 0.0)
                 } else {
@@ -206,7 +206,7 @@ pub(super) fn draw(
                     ));
                 }
             }
-            RCurveLine => {
+            RelativeCurveLine => {
                 expect!(count >= 2 && (count - 2) % 6 == 0);
                 for i in 0..((count - 2) / 6) {
                     let j = 6 * i;
@@ -219,7 +219,7 @@ pub(super) fn draw(
                 let j = count - 2;
                 build!(add_linear((operands[j], operands[j + 1])));
             }
-            RLineCurve => {
+            RelativeLineCurve => {
                 expect!(count >= 6 && (count - 6) % 2 == 0);
                 for i in 0..((count - 6) / 2) {
                     let j = 2 * i;
@@ -232,12 +232,12 @@ pub(super) fn draw(
                     (operands[j + 4], operands[j + 5]),
                 ));
             }
-            CntrMask | HintMask | HStem | HStemHM | VStem | VStemHM => {}
-            Flex | Flex1 | HFlex | HFlex1 => {}
+            CounterMask | HintMask | HorizontalStem | HorizontalStemHintMask | VerticalStem | VerticalStemHintMask => {}
+            Flex | Flex1 | HorizontalFlex | HorizontalFlex1 => {}
             operator => raise!("found an unknown operation with operator {operator:?}"),
         }
         match operator {
-            HMoveTo | VMoveTo | RMoveTo | HStem | HStemHM | VStem | VStemHM | CntrMask
+            HorizontalMoveTo | VerticalMoveTo | RelativeMoveTo | HorizontalStem | HorizontalStemHintMask | VerticalStem | VerticalStemHintMask | CounterMask
             | HintMask => {
                 clear = true;
             }
