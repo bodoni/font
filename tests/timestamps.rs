@@ -14,6 +14,6 @@ fn noto_naskh_arabic() {
         Timestamps {
             creation: 3442496726,
             modification: 3525888992,
-        }
+        },
     );
 }
