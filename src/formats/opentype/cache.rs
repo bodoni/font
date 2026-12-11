@@ -134,6 +134,11 @@ dereference! { Cache<T>::backend => opentype::Font }
 
 cache! {
     (
+        axis_variations -> try_axis_variations(),
+        opentype::tables::AxisVariations,
+        "the axis variations",
+    ),
+    (
         character_mapping -> try_character_mapping(),
         opentype::truetype::tables::CharacterMapping,
         "the character-to-glyph mapping",
@@ -179,6 +184,11 @@ cache! {
         "the glyph substitution",
     ),
     (
+        glyph_variations -> try_glyph_variations(),
+        opentype::tables::GlyphVariations,
+        "the glyph variations",
+    ),
+    (
         horizontal_header -> try_horizontal_header(),
         opentype::truetype::tables::HorizontalHeader,
         "the horizontal header",
@@ -187,6 +197,11 @@ cache! {
         horizontal_metrics -> try_horizontal_metrics(try_horizontal_header, try_maximum_profile),
         opentype::truetype::tables::HorizontalMetrics,
         "the horizontal metrics",
+    ),
+    (
+        horizontal_metrics_variations -> try_horizontal_metrics_variations(),
+        opentype::tables::HorizontalMetricsVariations,
+        "the horizontal-metrics variations",
     ),
     (
         maximum_profile -> try_maximum_profile(),
