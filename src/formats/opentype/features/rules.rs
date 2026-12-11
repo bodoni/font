@@ -82,12 +82,12 @@ impl From<Coverage> for Glyph {
     }
 }
 
-impl Table for opentype::tables::glyph_positioning::Type {}
+impl Table for opentype::tables::glyph::positioning::Type {}
 
-impl Table for opentype::tables::glyph_substitution::Type {
+impl Table for opentype::tables::glyph::substitution::Type {
     fn extract(&self, directory: &Directory<Self>) -> Option<Rules> {
         use opentype::layout::{ChainedContext, Context};
-        use opentype::tables::glyph_substitution::{Type, substitution};
+        use opentype::tables::glyph::substitution::{Type, substitution};
 
         let mut values = Rules::default();
         match self {
