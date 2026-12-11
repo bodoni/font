@@ -73,10 +73,11 @@ impl<T: crate::Read> crate::font::Case for Font<T> {
         character: char,
         position: &[(crate::axes::Type, crate::Number)],
     ) -> Result<Option<crate::Glyph>> {
-        if !position.is_empty() {
+        let mut cache = self.cache.borrow_mut();
+        let coordinates = super::variations::position::normalize(&mut cache, position)?;
+        if coordinates.iter().any(|value| *value != 0.0) {
             raise!("working with positions in the design space is not supported yet");
         }
-        let mut cache = self.cache.borrow_mut();
         let mapping = cache.forward_mapping()?.clone();
         let metrics = cache.metrics()?.clone();
         match self.index {

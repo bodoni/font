@@ -15,6 +15,7 @@ mod font;
 mod mapping;
 mod postscript;
 mod truetype;
+mod variations;
 
 pub use self::font::{Disposition, Font, write};
 
