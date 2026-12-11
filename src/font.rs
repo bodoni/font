@@ -66,6 +66,11 @@ implement! {
     fn timestamps() -> Timestamps;
     /// Return the glyph of a character.
     fn glyph(character: char) -> Option<Glyph>;
+    /// Return the glyph of a character at a position in the design space.
+    ///
+    /// The position is given by the values of axes in user coordinates. An axis that is not
+    /// mentioned takes its default value, and a value outside the range of its axis is clamped.
+    fn glyph_at(character: char, position: &[(crate::axes::Type, crate::Number)]) -> Option<Glyph>;
 }
 
 pub fn read<T: crate::Read>(mut tape: T) -> Result<Vec<Font<T>>> {

@@ -63,7 +63,19 @@ impl<T: crate::Read> crate::font::Case for Font<T> {
         timestamps::read(&mut self.cache.borrow_mut())
     }
 
+    #[inline]
     fn glyph(&mut self, character: char) -> Result<Option<crate::Glyph>> {
+        self.glyph_at(character, &[])
+    }
+
+    fn glyph_at(
+        &mut self,
+        character: char,
+        position: &[(crate::axes::Type, crate::Number)],
+    ) -> Result<Option<crate::Glyph>> {
+        if !position.is_empty() {
+            raise!("working with positions in the design space is not supported yet");
+        }
         let mut cache = self.cache.borrow_mut();
         let mapping = cache.forward_mapping()?.clone();
         let metrics = cache.metrics()?.clone();

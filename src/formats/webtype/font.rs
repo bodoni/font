@@ -57,6 +57,15 @@ impl<T: crate::Read> crate::font::Case for Font<T> {
     fn glyph(&mut self, _: char) -> Result<Option<crate::Glyph>> {
         error!("working with glyphs is not supported yet")
     }
+
+    #[inline]
+    fn glyph_at(
+        &mut self,
+        _: char,
+        _: &[(crate::axes::Type, crate::Number)],
+    ) -> Result<Option<crate::Glyph>> {
+        error!("working with glyphs is not supported yet")
+    }
 }
 
 pub fn read<T>(tape: Reference<Cursor<Vec<u8>>>, backend: webtype::Font) -> Result<Vec<Font<T>>>
