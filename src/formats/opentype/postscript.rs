@@ -1,10 +1,8 @@
 use std::io::Result;
 
-use opentype::postscript::compact1::FontSet;
 use opentype::postscript::type2::Program;
 
-use crate::formats::opentype::mapping::Forward as Mapping;
-use crate::formats::opentype::metrics::Metrics;
+use crate::formats::opentype::cache::Cache;
 use crate::glyph::{Builder, Glyph};
 use crate::offset::Offset;
 
@@ -16,16 +14,19 @@ macro_rules! expect(
     )
 );
 
-pub(super) fn draw(
-    font_set: &FontSet,
-    mapping: &Mapping,
-    metrics: &Metrics,
+/// Draw a glyph of a font in the font set given by its index.
+pub(super) fn draw<T: crate::Read>(
+    cache: &mut Cache<T>,
     id: usize,
     character: char,
 ) -> Result<Option<Glyph>> {
     use opentype::postscript::compact1::font_set::Record;
     use opentype::postscript::type2::Operator::*;
 
+    let mapping = cache.forward_mapping()?.clone();
+    let metrics = cache.metrics()?.clone();
+    let font_set = cache.font_set()?.clone();
+    let font_set = font_set.borrow();
     let glyph_id = match mapping.get(character) {
         Some(glyph_id) => glyph_id,
         _ => return Ok(None),

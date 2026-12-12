@@ -12,6 +12,67 @@ mod adobe_blank {
     }
 }
 
+mod adobe_vf_prototype {
+    use font::axes::Type;
+    use font::opentype::truetype::Tag;
+
+    use crate::support::{Fixture, close, setup, trace};
+
+    #[test]
+    fn period_at_position() {
+        let font = &mut setup(Fixture::AdobeVFPrototype)[0];
+        let position = [(Type::Weight, 250.0), (Type::Other(Tag(*b"CNTR")), 80.0)];
+        let glyph = ok!(ok!(font.glyph_at('.', &position)));
+        assert_eq!(glyph.len(), 1);
+        #[rustfmt::skip]
+        assert!(close(&trace(&glyph), &[
+            (150.00, -10.61),
+            (122.00,   1.23),
+            (111.05,  27.54),
+            (122.00,  54.85),
+            (150.00,  65.90),
+            (178.00,  54.85),
+            (188.95,  27.54),
+            (178.00,   1.23),
+            (150.00, -10.61),
+        ]));
+    }
+
+    #[test]
+    fn v_at_position() {
+        let font = &mut setup(Fixture::AdobeVFPrototype)[0];
+        let position = [(Type::Weight, 300.0), (Type::Other(Tag(*b"CNTR")), 40.0)];
+        let glyph = ok!(ok!(font.glyph_at('v', &position)));
+        assert_eq!(glyph.len(), 3);
+        #[rustfmt::skip]
+        assert!(close(&trace(&glyph), &[
+            (417.87, 435.11),
+            (404.39, 435.11),
+            (308.10, 445.27),
+            (308.10, 471.63),
+            (492.82, 471.63),
+            (492.82, 445.27),
+            (417.87, 435.11),
+            ( 48.09, 471.63),
+            (106.36, 471.63),
+            (269.74,  35.71),
+            (244.26,  14.96),
+            (407.57, 471.63),
+            (442.76, 471.63),
+            (263.72,  -6.00),
+            (237.00,  -6.00),
+            ( 48.09, 471.63),
+            ( 99.90, 435.28),
+            ( 86.42, 435.28),
+            ( -5.92, 445.27),
+            ( -5.92, 471.63),
+            (206.23, 471.63),
+            (206.23, 445.27),
+            ( 99.90, 435.28),
+        ]));
+    }
+}
+
 mod monte_carlo {
     use crate::support::{Fixture, setup, trace};
 
@@ -63,6 +124,51 @@ mod monte_carlo {
             (249.9744 , 399.5701 ),
             (224.2497 , 387.49524),
         ]);
+    }
+}
+
+mod noto_serif_thai {
+    use font::axes::Type;
+
+    use crate::support::{Fixture, close, setup, trace};
+
+    #[test]
+    fn ko_kai_at_position() {
+        let font = &mut setup(Fixture::NotoSerifThai)[0];
+        let position = [(Type::Weight, 650.0), (Type::Width, 90.0)];
+        let glyph = ok!(ok!(font.glyph_at('ก', &position)));
+        assert_eq!(glyph.len(), 1);
+        #[rustfmt::skip]
+        assert!(close(&trace(&glyph), &[
+            (393.12,  -6.00),
+            (393.12, 372.00),
+            (368.09, 479.00),
+            (290.43, 512.19),
+            (215.59, 485.09),
+            (190.01, 404.76),
+            (265.25, 366.35),
+            (284.78, 352.79),
+            (290.30, 336.19),
+            (281.98, 314.19),
+            (219.48, 290.12),
+            (200.56, 213.24),
+            (200.56,   0.00),
+            ( 74.98,   0.00),
+            ( 74.98, 216.00),
+            ( 97.17, 298.19),
+            (167.89, 344.19),
+            (167.89, 348.00),
+            ( 66.70, 379.00),
+            ( 62.93, 403.10),
+            ( 61.86, 421.38),
+            (123.21, 522.69),
+            (290.38, 559.38),
+            (460.82, 514.98),
+            (518.70, 383.00),
+            (518.70,  56.96),
+            (466.90,  -6.00),
+            (393.12,  -6.00),
+        ]));
     }
 }
 

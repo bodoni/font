@@ -1,10 +1,15 @@
 use std::io::Result;
 
+use opentype::tables::GlyphVariations;
+use opentype::truetype::GlyphID;
 use opentype::truetype::tables::GlyphData;
 use opentype::truetype::tables::glyph_data::{description, glyph, point};
 
-use crate::formats::opentype::mapping::Forward as Mapping;
+use crate::Number;
+use crate::axes::Type;
+use crate::formats::opentype::cache::Cache;
 use crate::formats::opentype::metrics::Metrics;
+use crate::formats::opentype::variations::{points, position};
 use crate::glyph::{Builder, Glyph};
 use crate::offset::Offset;
 
@@ -16,12 +21,39 @@ macro_rules! expect(
     )
 );
 
-pub(super) fn draw(
-    glyph_data: &GlyphData,
-    mapping: &Mapping,
-    metrics: &Metrics,
+// Variations of glyphs at a position in the design space.
+struct Variations<'l> {
+    // The glyph variations.
+    table: &'l GlyphVariations,
+    // The normalized coordinates of the position.
+    coordinates: &'l [Number],
+}
+
+/// Draw a glyph at a position in the design space.
+pub(super) fn draw<T: crate::Read>(
+    cache: &mut Cache<T>,
+    position: &[(Type, Number)],
     character: char,
 ) -> Result<Option<Glyph>> {
+    let mapping = cache.forward_mapping()?.clone();
+    let metrics = cache.metrics()?.clone();
+    // An empty position is the default one, which needs no variations.
+    let coordinates = match position.is_empty() {
+        false => position::normalize(cache, position)?,
+        _ => vec![],
+    };
+    let glyph_variations = match coordinates.iter().any(|value| *value != 0.0) {
+        true => cache.try_glyph_variations()?.cloned(),
+        _ => None,
+    };
+    let glyph_variations = glyph_variations.as_ref().map(|table| table.borrow());
+    let variations = glyph_variations.as_ref().map(|table| Variations {
+        table,
+        coordinates: &coordinates,
+    });
+    let variations = variations.as_ref();
+    let glyph_data = cache.glyph_data()?.clone();
+    let glyph_data = glyph_data.borrow();
     let mut builder = Builder::default();
     let glyph_id = match mapping.get(character) {
         Some(glyph_id) => glyph_id,
@@ -37,7 +69,14 @@ pub(super) fn draw(
     };
     builder.set_horizontal_metrics(metrics.get(glyph_id));
     if let Some(glyph) = glyph {
-        draw_glyph(glyph_data, metrics, &mut builder, glyph)?;
+        draw_glyph(
+            &glyph_data,
+            &metrics,
+            variations,
+            &mut builder,
+            glyph_id,
+            glyph,
+        )?;
         builder.set_bounding_box((glyph.min_x, glyph.min_y, glyph.max_x, glyph.max_y));
     }
     Ok(Some(builder.into()))
@@ -46,21 +85,36 @@ pub(super) fn draw(
 fn draw_glyph(
     glyph_data: &GlyphData,
     metrics: &Metrics,
+    variations: Option<&Variations>,
     builder: &mut Builder,
+    glyph_id: GlyphID,
     glyph: &glyph::Record,
 ) -> Result<()> {
     match &glyph.description {
         description::Record::Composite(description) => {
+            if variations.is_some() {
+                raise!("working with variations of composite glyphs is not supported yet");
+            }
             draw_composite(glyph_data, metrics, builder, description)
         }
         description::Record::Simple(description) => {
             expect!(description.x.len() == description.y.len());
-            let points = description
+            let mut points = description
                 .x
                 .iter()
                 .zip(description.y.iter())
                 .map(|(x, y)| Offset::from((*x, *y)))
                 .collect::<Vec<_>>();
+            if let Some(variations) = variations {
+                points = vary(
+                    variations,
+                    metrics,
+                    glyph_id,
+                    glyph,
+                    &description.end_points,
+                    &points,
+                )?;
+            }
             draw_simple(
                 builder,
                 &description.end_points,
@@ -100,7 +154,7 @@ fn draw_composite(
             builder.set_horizontal_metrics(metrics.get(glyph_id));
         }
         builder.nest(offset, scale, |builder| {
-            draw_glyph(glyph_data, metrics, builder, glyph)
+            draw_glyph(glyph_data, metrics, None, builder, glyph_id, glyph)
         })?;
     }
     Ok(())
@@ -185,10 +239,40 @@ fn draw_simple(
                 builder.move_absolute(sum + start);
             }
         }
-        debug_assert!(offset.is_zero());
+        debug_assert!(offset.0.abs() < 0.1 && offset.1.abs() < 0.1);
         builder.flush();
         sum += sum_delta;
         i = k + 1;
     }
     Ok(())
+}
+
+// Move the points of a simple glyph, each relative to the previous one, as the variations tell.
+fn vary(
+    variations: &Variations,
+    metrics: &Metrics,
+    glyph_id: GlyphID,
+    glyph: &glyph::Record,
+    end_points: &[u16],
+    points: &[Offset],
+) -> Result<Vec<Offset>> {
+    use opentype::variations::tuple;
+
+    let points = points::locate(points, glyph.min_x.into(), metrics.get(glyph_id))
+        .into_iter()
+        .map(Into::into)
+        .collect::<Vec<(Number, Number)>>();
+    let records = variations.table.get(glyph_id, points.len())?;
+    let mut points = tuple::apply(&records, variations.coordinates, &points, end_points)?;
+    points.truncate(points.len() - points::PHANTOM_COUNT);
+    let mut previous = Offset::default();
+    Ok(points
+        .into_iter()
+        .map(|(x, y)| {
+            let current = Offset(x, y);
+            let offset = current - previous;
+            previous = current;
+            offset
+        })
+        .collect())
 }

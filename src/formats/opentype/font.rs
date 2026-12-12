@@ -12,7 +12,7 @@ use crate::formats::opentype::{
 /// A font.
 pub struct Font<T> {
     cache: Reference<Cache<T>>,
-    index: (bool, usize),
+    flavor: Flavor,
 }
 
 /// A disposition.
@@ -20,6 +20,11 @@ pub struct Font<T> {
 pub enum Disposition {
     Retain,
     Update,
+}
+
+enum Flavor {
+    TrueType,
+    PostScript(usize),
 }
 
 impl<T: crate::Read> crate::font::Case for Font<T> {
@@ -74,23 +79,9 @@ impl<T: crate::Read> crate::font::Case for Font<T> {
         position: &[(crate::axes::Type, crate::Number)],
     ) -> Result<Option<crate::Glyph>> {
         let mut cache = self.cache.borrow_mut();
-        let coordinates = super::variations::position::normalize(&mut cache, position)?;
-        if coordinates.iter().any(|value| *value != 0.0) {
-            raise!("working with positions in the design space is not supported yet");
-        }
-        let mapping = cache.forward_mapping()?.clone();
-        let metrics = cache.metrics()?.clone();
-        match self.index {
-            (true, _) => {
-                super::truetype::draw(&cache.glyph_data()?.borrow(), &mapping, &metrics, character)
-            }
-            (false, id) => super::postscript::draw(
-                &cache.font_set()?.borrow(),
-                &mapping,
-                &metrics,
-                id,
-                character,
-            ),
+        match self.flavor {
+            Flavor::TrueType => super::truetype::draw(&mut cache, position, character),
+            Flavor::PostScript(id) => super::postscript::draw(&mut cache, id, character),
         }
     }
 }
@@ -114,13 +105,13 @@ pub fn read<T: crate::Read>(tape: Reference<T>, backend: opentype::Font) -> Resu
     if truetype {
         fonts.push(Font {
             cache: cache.clone(),
-            index: (true, 0),
+            flavor: Flavor::TrueType,
         });
     }
     for id in 0..postscript {
         fonts.push(Font {
             cache: cache.clone(),
-            index: (false, id),
+            flavor: Flavor::PostScript(id),
         });
     }
     Ok(fonts)

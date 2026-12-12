@@ -22,6 +22,14 @@ pub enum Fixture {
     ZenLoop,
 }
 
+pub fn close(one: &[(f32, f32)], other: &[(f32, f32)]) -> bool {
+    one.len() == other.len()
+        && one
+            .iter()
+            .zip(other.iter())
+            .all(|(one, other)| (one.0 - other.0).abs() < 0.01 && (one.1 - other.1).abs() < 0.01)
+}
+
 pub fn setup(fixture: Fixture) -> File<std::fs::File> {
     ok!(File::open(path(fixture)))
 }
