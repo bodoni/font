@@ -30,7 +30,15 @@ impl<T: crate::Read> crate::font::Case for Font<T> {
 
     #[inline]
     fn metrics(&mut self) -> Result<crate::Metrics> {
-        metrics::read(&mut self.cache.borrow_mut())
+        self.metrics_at(&[])
+    }
+
+    #[inline]
+    fn metrics_at(
+        &mut self,
+        position: &[(crate::axes::Type, crate::Number)],
+    ) -> Result<crate::Metrics> {
+        metrics::read(&mut self.cache.borrow_mut(), position)
     }
 
     #[inline]

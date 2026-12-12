@@ -209,6 +209,11 @@ cache! {
         "the maximum profile",
     ),
     (
+        metrics_variations -> try_metrics_variations(),
+        opentype::tables::MetricsVariations,
+        "the metrics variations",
+    ),
+    (
         names -> try_names(),
         opentype::truetype::tables::Names,
         "the naming table",

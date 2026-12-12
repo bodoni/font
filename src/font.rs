@@ -56,6 +56,10 @@ implement! {
     fn features() -> Features;
     /// Return the metrics.
     fn metrics() -> Metrics;
+    /// Return the metrics at a position in the design space.
+    ///
+    /// The position is given as in `glyph_at`.
+    fn metrics_at(position: &[(crate::axes::Type, crate::Number)]) -> Metrics;
     /// Return the names.
     fn names() -> Names;
     /// Return the palettes.
