@@ -15,7 +15,7 @@ macro_rules! expect(
 );
 
 /// Draw a glyph of a font in the font set given by its index.
-pub(super) fn draw<T: crate::Read>(
+pub fn draw<T: crate::Read>(
     cache: &mut Cache<T>,
     id: usize,
     character: char,

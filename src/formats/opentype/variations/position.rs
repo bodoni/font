@@ -12,7 +12,7 @@ use crate::formats::opentype::cache::Cache;
 /// with 0 at the default, and it is empty when the font has no variations. An axis that is not
 /// mentioned takes its default value, a value outside the range of its axis is clamped, and an
 /// axis the font does not have is ignored.
-pub(crate) fn normalize<T: crate::Read>(
+pub fn normalize<T: crate::Read>(
     cache: &mut Cache<T>,
     position: &[(Type, Number)],
 ) -> Result<Vec<Number>> {

@@ -2,13 +2,13 @@ use crate::Number;
 use crate::offset::Offset;
 
 /// The number of phantom points, which follow the points of a glyph and stand for its metrics.
-pub(crate) const PHANTOM_COUNT: usize = 4;
+pub const PHANTOM_COUNT: usize = 4;
 
 /// Locate the points of a simple glyph and append the phantom points.
 ///
 /// The points are given relative to one another, as they are stored, and the result is relative to
 /// the origin of the glyph.
-pub(crate) fn locate(
+pub fn locate(
     points: &[Offset],
     min_x: Number,
     (advance_width, left_side_bearing): (Number, Number),
@@ -27,7 +27,7 @@ pub(crate) fn locate(
 ///
 /// The first two are the origin and the end of the horizontal advance. The last two stand for the
 /// vertical advance, which is not supported and left at zero.
-pub(crate) fn phantoms(
+pub fn phantoms(
     min_x: Number,
     (advance_width, left_side_bearing): (Number, Number),
 ) -> [Offset; PHANTOM_COUNT] {

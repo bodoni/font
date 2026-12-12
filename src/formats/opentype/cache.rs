@@ -66,7 +66,7 @@ macro_rules! cache(
         }
     );
     (@define $($field:ident, $type:ty),+) => (
-        pub(crate) struct Cache<T> {
+        pub struct Cache<T> {
             pub tape: Reference<T>,
             pub backend: opentype::Font,
 

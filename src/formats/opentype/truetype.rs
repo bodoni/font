@@ -32,7 +32,7 @@ struct Variations<'l> {
 }
 
 /// Draw a glyph at a position in the design space.
-pub(super) fn draw<T: crate::Read>(
+pub fn draw<T: crate::Read>(
     cache: &mut Cache<T>,
     position: &[(Type, Number)],
     character: char,
