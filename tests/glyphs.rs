@@ -504,7 +504,7 @@ mod vesper_libre {
 }
 
 mod zen_loop {
-    use crate::support::{Fixture, setup, trace};
+    use crate::support::{Fixture, close, setup, trace};
 
     #[test]
     fn d() {
@@ -543,5 +543,32 @@ mod zen_loop {
             ( 98.5, 432.0),
             (145.0, 461.0),
         ]);
+    }
+
+    #[test]
+    fn multiply() {
+        let font = &mut setup(Fixture::ZenLoop)[0];
+        let glyph = ok!(ok!(font.glyph('×')));
+        assert_eq!(glyph.len(), 1);
+        #[rustfmt::skip]
+        assert!(close(&trace(&glyph), &[
+            ( 53.64, 392.79),
+            ( 54.35, 407.64),
+            ( 68.49, 407.64),
+            (222.64, 253.49),
+            (376.78, 407.64),
+            (390.93, 407.64),
+            (391.63, 392.79),
+            (237.49, 238.65),
+            (391.63,  84.50),
+            (391.63,  70.36),
+            (376.78,  69.65),
+            (222.64, 223.80),
+            ( 68.49,  69.65),
+            ( 53.64,  70.36),
+            ( 53.64,  84.50),
+            (207.79, 238.65),
+            ( 53.64, 392.79),
+        ]));
     }
 }

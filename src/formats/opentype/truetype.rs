@@ -143,7 +143,7 @@ fn draw_composite(
             Options::None => (1.0, 0.0, 0.0, 1.0),
             Options::Scalar(value) => (value.into(), 0.0, 0.0, value.into()),
             Options::Vector(x, y) => (x.into(), 0.0, 0.0, y.into()),
-            Options::Matrix(xx, xy, yx, yy) => (xx.into(), xy.into(), yx.into(), yy.into()),
+            Options::Matrix(xx, xy, yx, yy) => (xx.into(), yx.into(), xy.into(), yy.into()),
         };
         let glyph = match glyph_data.get(glyph_id as usize) {
             Some(Some(glyph)) => glyph,
