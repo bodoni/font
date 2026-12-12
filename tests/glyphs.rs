@@ -19,6 +19,47 @@ mod adobe_vf_prototype {
     use crate::support::{Fixture, close, setup, trace};
 
     #[test]
+    fn equal_at_position() {
+        let font = &mut setup(Fixture::AdobeVFPrototype)[0];
+        let position = [(Type::Weight, 250.0), (Type::Other(Tag(*b"CNTR")), 80.0)];
+        let glyph = ok!(ok!(font.glyph_at('=', &position)));
+        assert_eq!(glyph.len(), 2);
+        #[rustfmt::skip]
+        assert!(close(&trace(&glyph), &[
+            (492.24, 219.86),
+            ( 37.76, 219.86),
+            ( 37.76, 249.69),
+            (492.24, 249.69),
+            (492.24, 219.86),
+            (492.24, 419.86),
+            ( 37.76, 419.86),
+            ( 37.76, 449.69),
+            (492.24, 449.69),
+            (492.24, 419.86),
+        ]));
+    }
+
+    #[test]
+    fn greater_at_position() {
+        let font = &mut setup(Fixture::AdobeVFPrototype)[0];
+        let position = [(Type::Weight, 300.0), (Type::Other(Tag(*b"CNTR")), 40.0)];
+        let glyph = ok!(ok!(font.glyph_at('>', &position)));
+        assert_eq!(glyph.len(), 1);
+        #[rustfmt::skip]
+        assert!(close(&trace(&glyph), &[
+            (467.85, 347.55),
+            (467.85, 318.97),
+            ( 81.61,  89.49),
+            ( 63.39, 120.36),
+            (437.00, 339.89),
+            (437.00, 326.63),
+            ( 63.39, 546.75),
+            ( 81.61, 577.61),
+            (467.85, 347.55),
+        ]));
+    }
+
+    #[test]
     fn period_at_position() {
         let font = &mut setup(Fixture::AdobeVFPrototype)[0];
         let position = [(Type::Weight, 250.0), (Type::Other(Tag(*b"CNTR")), 80.0)];
@@ -168,6 +209,27 @@ mod noto_serif_thai {
             (518.70,  56.96),
             (466.90,  -6.00),
             (393.12,  -6.00),
+        ]));
+    }
+
+    #[test]
+    fn quote_double_at_position() {
+        let font = &mut setup(Fixture::NotoSerifThai)[0];
+        let position = [(Type::Weight, 650.0), (Type::Width, 90.0)];
+        let glyph = ok!(ok!(font.glyph_at('"', &position)));
+        assert_eq!(glyph.len(), 2);
+        #[rustfmt::skip]
+        assert!(close(&trace(&glyph), &[
+            (102.31, 449.90),
+            ( 61.99, 714.00),
+            (201.89, 714.00),
+            (161.57, 449.90),
+            (102.31, 449.90),
+            (303.88, 449.90),
+            (263.56, 714.00),
+            (403.46, 714.00),
+            (363.14, 449.90),
+            (303.88, 449.90),
         ]));
     }
 }

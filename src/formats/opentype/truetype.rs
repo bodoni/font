@@ -91,12 +91,15 @@ fn draw_glyph(
     glyph: &glyph::Record,
 ) -> Result<()> {
     match &glyph.description {
-        description::Record::Composite(description) => {
-            if variations.is_some() {
-                raise!("working with variations of composite glyphs is not supported yet");
-            }
-            draw_composite(glyph_data, metrics, builder, description)
-        }
+        description::Record::Composite(description) => draw_composite(
+            glyph_data,
+            metrics,
+            variations,
+            builder,
+            glyph_id,
+            glyph,
+            description,
+        ),
         description::Record::Simple(description) => {
             expect!(description.x.len() == description.y.len());
             let mut points = description
@@ -106,14 +109,13 @@ fn draw_glyph(
                 .map(|(x, y)| Offset::from((*x, *y)))
                 .collect::<Vec<_>>();
             if let Some(variations) = variations {
-                points = vary(
-                    variations,
-                    metrics,
-                    glyph_id,
-                    glyph,
-                    &description.end_points,
-                    &points,
-                )?;
+                let located = points::locate(&points, glyph.min_x.into(), metrics.get(glyph_id));
+                let located = vary(variations, glyph_id, &description.end_points, &located)?;
+                let mut previous = Offset::default();
+                for (point, current) in points.iter_mut().zip(located) {
+                    *point = current - previous;
+                    previous = current;
+                }
             }
             draw_simple(
                 builder,
@@ -128,17 +130,28 @@ fn draw_glyph(
 fn draw_composite(
     glyph_data: &GlyphData,
     metrics: &Metrics,
+    variations: Option<&Variations>,
     builder: &mut Builder,
+    glyph_id: GlyphID,
+    glyph: &glyph::Record,
     description: &description::Composite,
 ) -> Result<()> {
     use opentype::truetype::tables::glyph_data::component::{Arguments, Options};
 
+    let mut offsets = Vec::with_capacity(description.components.len() + points::PHANTOM_COUNT);
     for component in description.components.iter() {
-        let glyph_id = component.glyph_id;
-        let offset = match &component.arguments {
+        offsets.push(match &component.arguments {
             &Arguments::Offsets(x, y) => Offset::from((x, y)),
             arguments => raise!("found a unknown component with arguments {arguments:?}"),
-        };
+        });
+    }
+    // The components stand for points, and their offsets are what the variations move.
+    if let Some(variations) = variations {
+        offsets.extend(points::phantoms(glyph.min_x.into(), metrics.get(glyph_id)));
+        offsets = vary(variations, glyph_id, &[], &offsets)?;
+    }
+    for (component, offset) in description.components.iter().zip(offsets) {
+        let glyph_id = component.glyph_id;
         let scale = match component.options {
             Options::None => (1.0, 0.0, 0.0, 1.0),
             Options::Scalar(value) => (value.into(), 0.0, 0.0, value.into()),
@@ -154,7 +167,7 @@ fn draw_composite(
             builder.set_horizontal_metrics(metrics.get(glyph_id));
         }
         builder.nest(offset, scale, |builder| {
-            draw_glyph(glyph_data, metrics, None, builder, glyph_id, glyph)
+            draw_glyph(glyph_data, metrics, variations, builder, glyph_id, glyph)
         })?;
     }
     Ok(())
@@ -247,32 +260,20 @@ fn draw_simple(
     Ok(())
 }
 
-// Move the points of a simple glyph, each relative to the previous one, as the variations tell.
+// Move the points of a glyph, which are followed by the phantom ones, as the variations tell.
 fn vary(
     variations: &Variations,
-    metrics: &Metrics,
     glyph_id: GlyphID,
-    glyph: &glyph::Record,
     end_points: &[u16],
     points: &[Offset],
 ) -> Result<Vec<Offset>> {
     use opentype::variations::tuple;
 
-    let points = points::locate(points, glyph.min_x.into(), metrics.get(glyph_id))
-        .into_iter()
-        .map(Into::into)
+    let points = points
+        .iter()
+        .map(|point| (*point).into())
         .collect::<Vec<(Number, Number)>>();
     let records = variations.table.get(glyph_id, points.len())?;
-    let mut points = tuple::apply(&records, variations.coordinates, &points, end_points)?;
-    points.truncate(points.len() - points::PHANTOM_COUNT);
-    let mut previous = Offset::default();
-    Ok(points
-        .into_iter()
-        .map(|(x, y)| {
-            let current = Offset(x, y);
-            let offset = current - previous;
-            previous = current;
-            offset
-        })
-        .collect())
+    let points = tuple::apply(&records, variations.coordinates, &points, end_points)?;
+    Ok(points.into_iter().map(|(x, y)| Offset(x, y)).collect())
 }

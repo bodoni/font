@@ -23,9 +23,11 @@ pub(crate) fn locate(
     values
 }
 
-// Compute the phantom points. The first two are the origin and the end of the horizontal advance.
-// The last two stand for the vertical advance, which is not supported and left at zero.
-fn phantoms(
+/// Compute the phantom points.
+///
+/// The first two are the origin and the end of the horizontal advance. The last two stand for the
+/// vertical advance, which is not supported and left at zero.
+pub(crate) fn phantoms(
     min_x: Number,
     (advance_width, left_side_bearing): (Number, Number),
 ) -> [Offset; PHANTOM_COUNT] {
