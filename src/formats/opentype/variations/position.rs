@@ -62,16 +62,6 @@ mod tests {
 
     macro_rules! ok(($result:expr) => ($result.unwrap()));
 
-    fn normalize(path: &str, position: &[(Type, f32)]) -> Vec<i32> {
-        let mut tape = ok!(std::fs::File::open(path));
-        let font = ok!(opentype::File::read(&mut tape)).fonts.remove(0);
-        let mut cache = Cache::new(Reference::new(tape), font);
-        ok!(super::normalize(&mut cache, position))
-            .into_iter()
-            .map(|value| q16::from(value).0 as i32)
-            .collect()
-    }
-
     #[test]
     fn adobe_vf_prototype() {
         let path = "tests/fixtures/AdobeVFPrototype.ttf";
@@ -132,5 +122,15 @@ mod tests {
     fn source_serif() {
         let path = "tests/fixtures/SourceSerifPro-Regular.otf";
         assert!(normalize(path, &[(Type::Weight, 700.0)]).is_empty());
+    }
+
+    fn normalize(path: &str, position: &[(Type, f32)]) -> Vec<i32> {
+        let mut tape = ok!(std::fs::File::open(path));
+        let font = ok!(opentype::File::read(&mut tape)).fonts.remove(0);
+        let mut cache = Cache::new(Reference::new(tape), font);
+        ok!(super::normalize(&mut cache, position))
+            .into_iter()
+            .map(|value| q16::from(value).0 as i32)
+            .collect()
     }
 }
