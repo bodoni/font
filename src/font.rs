@@ -58,7 +58,8 @@ implement! {
     fn metrics() -> Metrics;
     /// Return the metrics at a position in the design space.
     ///
-    /// The position is given as in `glyph_at`.
+    /// The position is given by the values of axes in user coordinates. An axis that is not
+    /// mentioned takes its default value, and a value outside the range of its axis is clamped.
     fn metrics_at(position: &[(crate::axes::Type, crate::Number)]) -> Metrics;
     /// Return the names.
     fn names() -> Names;
