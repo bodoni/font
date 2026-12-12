@@ -233,12 +233,24 @@ pub fn draw<T: crate::Read>(
                     (operands[j + 4], operands[j + 5]),
                 ));
             }
-            CounterMask | HintMask | HorizontalStem | HorizontalStemHintMask | VerticalStem | VerticalStemHintMask => {}
+            CounterMask
+            | HintMask
+            | HorizontalStem
+            | HorizontalStemHintMask
+            | VerticalStem
+            | VerticalStemHintMask => {}
             Flex | Flex1 | HorizontalFlex | HorizontalFlex1 => {}
             operator => raise!("found an unknown operation with operator {operator:?}"),
         }
         match operator {
-            HorizontalMoveTo | VerticalMoveTo | RelativeMoveTo | HorizontalStem | HorizontalStemHintMask | VerticalStem | VerticalStemHintMask | CounterMask
+            HorizontalMoveTo
+            | VerticalMoveTo
+            | RelativeMoveTo
+            | HorizontalStem
+            | HorizontalStemHintMask
+            | VerticalStem
+            | VerticalStemHintMask
+            | CounterMask
             | HintMask => {
                 clear = true;
             }
