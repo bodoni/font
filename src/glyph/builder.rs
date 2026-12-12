@@ -23,15 +23,6 @@ impl Builder {
         U: Into<Number>,
         F: Fn(&mut Builder) -> V,
     {
-        macro_rules! multiply(
-            ($product:expr, $left:expr, $right:expr) => (
-                $product.0 = $left.0 * $right.0 + $left.1 * $right.2;
-                $product.1 = $left.0 * $right.1 + $left.1 * $right.3;
-                $product.2 = $left.2 * $right.0 + $left.3 * $right.2;
-                $product.3 = $left.2 * $right.1 + $left.3 * $right.3;
-            )
-        );
-
         let offset = offset.into();
         let scale = (
             scale.0.into(),
@@ -42,7 +33,12 @@ impl Builder {
         let previous_offset = self.offset;
         let previous_scale = self.scale;
         self.offset += offset;
-        multiply!(self.scale, scale, self.scale);
+        self.scale = (
+            scale.0 * previous_scale.0 + scale.1 * previous_scale.2,
+            scale.0 * previous_scale.1 + scale.1 * previous_scale.3,
+            scale.2 * previous_scale.0 + scale.3 * previous_scale.2,
+            scale.2 * previous_scale.1 + scale.3 * previous_scale.3,
+        );
         let result = build(self);
         self.scale = previous_scale;
         self.offset = previous_offset;
@@ -51,16 +47,11 @@ impl Builder {
 
     #[inline]
     pub fn transform<T: Into<Offset>>(&self, value: T) -> Offset {
-        macro_rules! multiply(
-            ($product:expr, $left:expr, $right:expr) => (
-                $product.0 = $left.0 * $right.0 + $left.1 * $right.1;
-                $product.1 = $left.2 * $right.0 + $left.3 * $right.1;
-            )
-        );
-
-        let mut value = value.into();
-        multiply!(value, self.scale, value);
-        value
+        let value = value.into();
+        Offset(
+            self.scale.0 * value.0 + self.scale.1 * value.1,
+            self.scale.2 * value.0 + self.scale.3 * value.1,
+        )
     }
 }
 
@@ -149,5 +140,21 @@ impl From<Builder> for Glyph {
         let width = glyph.bounding_box.2 - glyph.bounding_box.0;
         glyph.side_bearings.1 = glyph.advance_width - (glyph.side_bearings.0 + width);
         glyph
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Builder;
+    use crate::Offset;
+
+    #[test]
+    fn nest() {
+        let mut builder = Builder::default();
+        // Rotate by a quarter counterclockwise.
+        let point = builder.nest((10.0, 20.0), (0.0f32, -1.0, 1.0, 0.0), |builder| {
+            builder.transform((3.0, 1.0))
+        });
+        assert_eq!(point, Offset(-1.0, 3.0));
     }
 }
