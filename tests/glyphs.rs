@@ -60,6 +60,42 @@ mod adobe_vf_prototype {
     }
 
     #[test]
+    fn metrics_at_position() {
+        let font = &mut setup(Fixture::AdobeVFPrototype)[0];
+        let contrast = Type::Other(Tag(*b"CNTR"));
+        let one = [(Type::Weight, 250.0), (contrast.clone(), 80.0)];
+        let other = [(Type::Weight, 300.0), (contrast.clone(), 40.0)];
+        let another = [(Type::Weight, 900.0), (contrast.clone(), 0.0)];
+        #[rustfmt::skip]
+        let cases = [
+            ('.', one.clone(), 300.00, (111.05, -10.61, 188.95, 65.90), (111.05, 111.05)),
+            ('=', one.clone(), 530.00, (37.76, 219.86, 492.24, 449.69), (37.76, 37.76)),
+            ('>', other.clone(), 530.00, (63.39, 89.49, 467.85, 577.61), (63.39, 62.15)),
+            ('v', other.clone(), 496.89, (-5.92, -6.00, 492.82, 471.63), (-5.92, 4.08)),
+            ('v', another.clone(), 536.00, (-10.00, 0.00, 531.00, 487.00), (-10.00, 5.00)),
+        ];
+        for (character, position, advance_width, bounding_box, side_bearings) in cases {
+            let glyph = ok!(ok!(font.glyph_at(character, &position)));
+            assert!(
+                (glyph.advance_width - advance_width).abs() < 0.01,
+                "{character}"
+            );
+            let (one, other) = (glyph.bounding_box, bounding_box);
+            assert!(
+                close(
+                    &[(one.0, one.1), (one.2, one.3)],
+                    &[(other.0, other.1), (other.2, other.3)]
+                ),
+                "{character}"
+            );
+            assert!(
+                close(&[glyph.side_bearings], &[side_bearings]),
+                "{character}"
+            );
+        }
+    }
+
+    #[test]
     fn period_at_position() {
         let font = &mut setup(Fixture::AdobeVFPrototype)[0];
         let position = [(Type::Weight, 250.0), (Type::Other(Tag(*b"CNTR")), 80.0)];
@@ -77,6 +113,16 @@ mod adobe_vf_prototype {
             (178.00,   1.23),
             (150.00, -10.61),
         ]));
+    }
+
+    #[test]
+    fn space_at_position() {
+        let font = &mut setup(Fixture::AdobeVFPrototype)[0];
+        let position = [(Type::Weight, 900.0), (Type::Other(Tag(*b"CNTR")), 100.0)];
+        let glyph = ok!(ok!(font.glyph_at(' ', &position)));
+        assert_eq!(glyph.len(), 0);
+        assert_eq!(ok!(ok!(font.glyph(' '))).advance_width, 234.0);
+        assert_eq!(glyph.advance_width, 206.0);
     }
 
     #[test]
@@ -210,6 +256,36 @@ mod noto_serif_thai {
             (466.90,  -6.00),
             (393.12,  -6.00),
         ]));
+    }
+
+    #[test]
+    fn metrics_at_position() {
+        let font = &mut setup(Fixture::NotoSerifThai)[0];
+        let position = [(Type::Weight, 650.0), (Type::Width, 90.0)];
+        #[rustfmt::skip]
+        let cases = [
+            ('ก', position.clone(), 592.00, (61.86, -6.00, 518.70, 559.38), (61.86, 73.31)),
+            ('"', position.clone(), 465.51, (61.99, 449.90, 403.46, 714.00), (61.99, 62.04)),
+        ];
+        for (character, position, advance_width, bounding_box, side_bearings) in cases {
+            let glyph = ok!(ok!(font.glyph_at(character, &position)));
+            assert!(
+                (glyph.advance_width - advance_width).abs() < 0.01,
+                "{character}"
+            );
+            let (one, other) = (glyph.bounding_box, bounding_box);
+            assert!(
+                close(
+                    &[(one.0, one.1), (one.2, one.3)],
+                    &[(other.0, other.1), (other.2, other.3)]
+                ),
+                "{character}"
+            );
+            assert!(
+                close(&[glyph.side_bearings], &[side_bearings]),
+                "{character}"
+            );
+        }
     }
 
     #[test]

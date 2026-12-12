@@ -10,6 +10,39 @@ pub struct Builder {
 }
 
 impl Builder {
+    /// Compute the bounding box of the contours, which is the one of their points, including the
+    /// control ones, if any.
+    pub fn bound(&self) -> Option<(Number, Number, Number, Number)> {
+        let (mut min, mut max) = (Offset::undefined(), Offset::undefined());
+        for contour in self.glyph.iter() {
+            let mut position = contour.position;
+            let mut update = |offset: Offset| {
+                position += offset;
+                min = min.min(position);
+                max = max.max(position);
+            };
+            update(Offset::default());
+            for segment in contour.iter() {
+                match *segment {
+                    Segment::Linear(a) => update(a),
+                    Segment::Quadratic(a, b) => {
+                        update(a);
+                        update(b);
+                    }
+                    Segment::Cubic(a, b, c) => {
+                        update(a);
+                        update(b);
+                        update(c);
+                    }
+                }
+            }
+        }
+        match min.0.is_nan() {
+            false => Some((min.0, min.1, max.0, max.1)),
+            _ => None,
+        }
+    }
+
     pub fn flush(&mut self) {
         if self.contour.is_empty() {
             return;

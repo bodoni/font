@@ -1,6 +1,6 @@
 use std::io::Result;
 
-use opentype::tables::GlyphVariations;
+use opentype::tables::{GlyphVariations, HorizontalMetricsVariations};
 use opentype::truetype::GlyphID;
 use opentype::truetype::tables::GlyphData;
 use opentype::truetype::tables::glyph_data::{description, glyph, point};
@@ -25,6 +25,8 @@ macro_rules! expect(
 struct Variations<'l> {
     // The glyph variations.
     table: &'l GlyphVariations,
+    // The horizontal-metrics variations.
+    metrics: Option<&'l HorizontalMetricsVariations>,
     // The normalized coordinates of the position.
     coordinates: &'l [Number],
 }
@@ -42,13 +44,19 @@ pub(super) fn draw<T: crate::Read>(
         false => position::normalize(cache, position)?,
         _ => vec![],
     };
-    let glyph_variations = match coordinates.iter().any(|value| *value != 0.0) {
-        true => cache.try_glyph_variations()?.cloned(),
-        _ => None,
+    let (glyph_variations, metrics_variations) = match coordinates.iter().any(|value| *value != 0.0)
+    {
+        true => (
+            cache.try_glyph_variations()?.cloned(),
+            cache.try_horizontal_metrics_variations()?.cloned(),
+        ),
+        _ => (None, None),
     };
     let glyph_variations = glyph_variations.as_ref().map(|table| table.borrow());
+    let metrics_variations = metrics_variations.as_ref().map(|table| table.borrow());
     let variations = glyph_variations.as_ref().map(|table| Variations {
         table,
+        metrics: metrics_variations.as_deref(),
         coordinates: &coordinates,
     });
     let variations = variations.as_ref();
@@ -67,21 +75,52 @@ pub(super) fn draw<T: crate::Read>(
             glyph_id,
         ),
     };
-    builder.set_horizontal_metrics(metrics.get(glyph_id));
-    if let Some(glyph) = glyph {
-        draw_glyph(
-            &glyph_data,
-            &metrics,
-            variations,
-            &mut builder,
-            glyph_id,
-            glyph,
-        )?;
-        builder.set_bounding_box((glyph.min_x, glyph.min_y, glyph.max_x, glyph.max_y));
+    let (advance_width, left_side_bearing) = metrics.get(glyph_id);
+    builder.set_horizontal_metrics((advance_width, left_side_bearing));
+    let phantoms = match glyph {
+        Some(glyph) => {
+            let phantoms = draw_glyph(
+                &glyph_data,
+                &metrics,
+                variations,
+                &mut builder,
+                glyph_id,
+                glyph,
+            )?;
+            builder.set_bounding_box((glyph.min_x, glyph.min_y, glyph.max_x, glyph.max_y));
+            phantoms
+        }
+        // A glyph without an outline has only the phantom points to move.
+        _ => match variations {
+            Some(variations) => {
+                let phantoms = points::phantoms(0.0, (advance_width, left_side_bearing));
+                let phantoms = vary(variations, glyph_id, &[], &phantoms)?;
+                Some((phantoms[0], phantoms[1]))
+            }
+            _ => None,
+        },
+    };
+    // The metrics at a position other than the default one follow the outline there.
+    if let (Some(variations), Some((origin, end))) = (variations, phantoms) {
+        let advance_width = variations
+            .metrics
+            .and_then(|table| table.advance_width(glyph_id, variations.coordinates))
+            .map(|delta| advance_width + delta)
+            .unwrap_or(end.0 - origin.0);
+        let left_side_bearing = match builder.bound() {
+            Some(bounding_box) => {
+                builder.set_bounding_box(bounding_box);
+                bounding_box.0 - origin.0
+            }
+            _ => left_side_bearing,
+        };
+        builder.set_horizontal_metrics((advance_width, left_side_bearing));
     }
     Ok(Some(builder.into()))
 }
 
+// Draw a glyph and return the origin and the end of its horizontal advance, which are the first
+// two phantom points, when there are variations.
 fn draw_glyph(
     glyph_data: &GlyphData,
     metrics: &Metrics,
@@ -89,7 +128,7 @@ fn draw_glyph(
     builder: &mut Builder,
     glyph_id: GlyphID,
     glyph: &glyph::Record,
-) -> Result<()> {
+) -> Result<Option<(Offset, Offset)>> {
     match &glyph.description {
         description::Record::Composite(description) => draw_composite(
             glyph_data,
@@ -108,9 +147,11 @@ fn draw_glyph(
                 .zip(description.y.iter())
                 .map(|(x, y)| Offset::from((*x, *y)))
                 .collect::<Vec<_>>();
+            let mut phantoms = None;
             if let Some(variations) = variations {
                 let located = points::locate(&points, glyph.min_x.into(), metrics.get(glyph_id));
                 let located = vary(variations, glyph_id, &description.end_points, &located)?;
+                phantoms = Some((located[points.len()], located[points.len() + 1]));
                 let mut previous = Offset::default();
                 for (point, current) in points.iter_mut().zip(located) {
                     *point = current - previous;
@@ -122,7 +163,8 @@ fn draw_glyph(
                 &description.end_points,
                 &description.flags,
                 &points,
-            )
+            )?;
+            Ok(phantoms)
         }
     }
 }
@@ -135,10 +177,12 @@ fn draw_composite(
     glyph_id: GlyphID,
     glyph: &glyph::Record,
     description: &description::Composite,
-) -> Result<()> {
+) -> Result<Option<(Offset, Offset)>> {
     use opentype::truetype::tables::glyph_data::component::{Arguments, Options};
 
-    let mut offsets = Vec::with_capacity(description.components.len() + points::PHANTOM_COUNT);
+    let component_count = description.components.len();
+    let mut offsets = Vec::with_capacity(component_count + points::PHANTOM_COUNT);
+    let mut phantoms = None;
     for component in description.components.iter() {
         offsets.push(match &component.arguments {
             &Arguments::Offsets(x, y) => Offset::from((x, y)),
@@ -149,6 +193,7 @@ fn draw_composite(
     if let Some(variations) = variations {
         offsets.extend(points::phantoms(glyph.min_x.into(), metrics.get(glyph_id)));
         offsets = vary(variations, glyph_id, &[], &offsets)?;
+        phantoms = Some((offsets[component_count], offsets[component_count + 1]));
     }
     for (component, offset) in description.components.iter().zip(offsets) {
         let glyph_id = component.glyph_id;
@@ -170,7 +215,7 @@ fn draw_composite(
             draw_glyph(glyph_data, metrics, variations, builder, glyph_id, glyph)
         })?;
     }
-    Ok(())
+    Ok(phantoms)
 }
 
 // Draw the contours of a simple glyph given its points, each relative to the previous one.
