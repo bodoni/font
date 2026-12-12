@@ -32,12 +32,12 @@ impl Builder {
         );
         let previous_offset = self.offset;
         let previous_scale = self.scale;
-        self.offset += offset;
+        self.offset += self.transform(offset);
         self.scale = (
-            scale.0 * previous_scale.0 + scale.1 * previous_scale.2,
-            scale.0 * previous_scale.1 + scale.1 * previous_scale.3,
-            scale.2 * previous_scale.0 + scale.3 * previous_scale.2,
-            scale.2 * previous_scale.1 + scale.3 * previous_scale.3,
+            previous_scale.0 * scale.0 + previous_scale.1 * scale.2,
+            previous_scale.0 * scale.1 + previous_scale.1 * scale.3,
+            previous_scale.2 * scale.0 + previous_scale.3 * scale.2,
+            previous_scale.2 * scale.1 + previous_scale.3 * scale.3,
         );
         let result = build(self);
         self.scale = previous_scale;
@@ -151,10 +151,16 @@ mod tests {
     #[test]
     fn nest() {
         let mut builder = Builder::default();
-        // Rotate by a quarter counterclockwise.
+        // Rotate by a quarter counterclockwise and shift, and then scale and shift.
         let point = builder.nest((10.0, 20.0), (0.0f32, -1.0, 1.0, 0.0), |builder| {
-            builder.transform((3.0, 1.0))
+            assert_eq!(builder.transform((3.0, 1.0)), Offset(-1.0, 3.0));
+            builder.nest((5.0, 0.0), (2.0f32, 0.0, 0.0, 4.0), |builder| {
+                builder.move_absolute((3.0, 1.0));
+                builder.transform((3.0, 1.0))
+            })
         });
-        assert_eq!(point, Offset(-1.0, 3.0));
+        assert_eq!(point, Offset(-4.0, 6.0));
+        assert_eq!(builder.contour.position, Offset(6.0, 31.0));
+        assert_eq!(builder.transform((3.0, 1.0)), Offset(3.0, 1.0));
     }
 }
