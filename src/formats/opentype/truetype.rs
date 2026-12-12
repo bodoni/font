@@ -1,7 +1,7 @@
 use std::io::Result;
 
 use opentype::truetype::tables::GlyphData;
-use opentype::truetype::tables::glyph_data::{description, glyph};
+use opentype::truetype::tables::glyph_data::{description, glyph, point};
 
 use crate::formats::opentype::mapping::Forward as Mapping;
 use crate::formats::opentype::metrics::Metrics;
@@ -53,7 +53,21 @@ fn draw_glyph(
         description::Record::Composite(description) => {
             draw_composite(glyph_data, metrics, builder, description)
         }
-        description::Record::Simple(description) => draw_simple(builder, description),
+        description::Record::Simple(description) => {
+            expect!(description.x.len() == description.y.len());
+            let points = description
+                .x
+                .iter()
+                .zip(description.y.iter())
+                .map(|(x, y)| Offset::from((*x, *y)))
+                .collect::<Vec<_>>();
+            draw_simple(
+                builder,
+                &description.end_points,
+                &description.flags,
+                &points,
+            )
+        }
     }
 }
 
@@ -92,22 +106,20 @@ fn draw_composite(
     Ok(())
 }
 
-fn draw_simple(builder: &mut Builder, description: &description::Simple) -> Result<()> {
-    let description::Simple {
-        end_points,
-        flags,
-        x,
-        y,
-        ..
-    } = description;
+// Draw the contours of a simple glyph given its points, each relative to the previous one.
+fn draw_simple(
+    builder: &mut Builder,
+    end_points: &[u16],
+    flags: &[point::Flags],
+    points: &[Offset],
+) -> Result<()> {
     let point_count = flags.len();
-    expect!(point_count == x.len());
-    expect!(point_count == y.len());
+    expect!(point_count == points.len());
     let mut i = 0;
     let mut sum = Offset::default();
     for k in end_points.iter().map(|&k| k as usize) {
         expect!(i < point_count);
-        let start = Offset::from((x[i], y[i]));
+        let start = points[i];
         let mut control = match flags[i].is_on_curve() {
             false => Some(Offset::default()),
             _ => None,
@@ -116,7 +128,7 @@ fn draw_simple(builder: &mut Builder, description: &description::Simple) -> Resu
         let mut offset = Offset::default();
         for j in (i + 1)..=k {
             expect!(j < point_count);
-            let current = (x[j], y[j]).into();
+            let current = points[j];
             sum_delta += current;
             match (flags[j].is_on_curve(), &mut control) {
                 (false, control @ &mut None) => {
