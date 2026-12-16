@@ -76,7 +76,7 @@ impl<T: crate::Read> crate::font::Case for Font<T> {
     }
 }
 
-pub fn read<T>(tape: Reference<Cursor<Vec<u8>>>, backend: webtype::Font) -> Result<Vec<Font<T>>>
+pub fn read<T>(tape: Reference<Cursor<Vec<u8>>>, backend: webtype::Parser) -> Result<Vec<Font<T>>>
 where
     T: crate::Read,
 {

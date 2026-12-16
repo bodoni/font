@@ -84,7 +84,7 @@ impl<T: crate::Read> crate::font::Case for Font<T> {
     }
 }
 
-pub fn read<T: crate::Read>(tape: Reference<T>, backend: opentype::Font) -> Result<Vec<Font<T>>> {
+pub fn read<T: crate::Read>(tape: Reference<T>, backend: opentype::Parser) -> Result<Vec<Font<T>>> {
     use opentype::postscript::compact1::FontSet;
     use opentype::truetype::tables::GlyphData;
 

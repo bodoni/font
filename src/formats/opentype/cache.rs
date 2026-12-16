@@ -49,7 +49,7 @@ macro_rules! cache(
 
         impl<T: crate::Read> Cache<T> {
             #[inline]
-            pub fn new(tape: Reference<T>, backend: opentype::Font) -> Self {
+            pub fn new(tape: Reference<T>, backend: opentype::Parser) -> Self {
                 Self {
                     tape,
                     backend,
@@ -68,7 +68,7 @@ macro_rules! cache(
     (@define $($field:ident, $type:ty),+) => (
         pub struct Cache<T> {
             pub tape: Reference<T>,
-            pub backend: opentype::Font,
+            pub backend: opentype::Parser,
 
             forward_mapping: Option<Arc<mapping::Forward>>,
             reverse_mapping: Option<Arc<mapping::Reverse>>,
@@ -130,7 +130,7 @@ macro_rules! cache(
     );
 );
 
-dereference! { Cache<T>::backend => opentype::Font }
+dereference! { Cache<T>::backend => opentype::Parser }
 
 cache! {
     (
