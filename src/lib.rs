@@ -1,4 +1,4 @@
-//! Builder and parser for fonts.
+//! Parser for fonts.
 //!
 //! # Example
 //!
@@ -40,7 +40,7 @@ mod metrics;
 mod offset;
 mod timestamps;
 
-pub use bytewise::tape::{Read, Write};
+pub use bytewise::tape::Read;
 
 pub use self::file::File;
 pub use self::font::{Case, Font};

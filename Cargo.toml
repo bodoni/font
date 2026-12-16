@@ -1,10 +1,10 @@
 [package]
 name = "font"
-version = "0.51.0"
+version = "0.52.0"
 edition = "2024"
 license = "Apache-2.0 OR MIT"
 authors = ["Ivan Ukhov <ivan.ukhov@gmail.com>"]
-description = "The package provides a builder and parser of fonts."
+description = "The package provides a parser of fonts."
 documentation = "https://docs.rs/font"
 repository = "https://github.com/bodoni/font"
 categories = ["parsing"]
@@ -16,6 +16,6 @@ default = ["webtype"]
 webtype = ["dep:webtype"]
 
 [dependencies]
-bytewise = "0.8.4"
+bytewise = "0.8.5"
 opentype = { version = "0.50", features = ["default-language"] }
 webtype = { version = "0.28", optional = true }

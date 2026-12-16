@@ -17,7 +17,7 @@ mod postscript;
 mod truetype;
 mod variations;
 
-pub use self::font::{Disposition, Font, write};
+pub use self::font::Font;
 
 use std::io::Result;
 use std::ops::DerefMut;

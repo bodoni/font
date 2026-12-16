@@ -1,11 +1,6 @@
 #[macro_use]
 mod support;
 
-use std::fs::File;
-use std::io::Cursor;
-
-use crate::support::Fixture;
-
 mod noto_color_emoji {
     use font::opentype::truetype::tables::Names;
 
@@ -14,17 +9,6 @@ mod noto_color_emoji {
     #[test]
     fn read() {
         let font = &mut setup(Fixture::NotoColorEmoji)[0];
-        let table = ok!(font.names());
-        test(&table.borrow());
-    }
-
-    #[test]
-    fn write() {
-        use font::Case;
-        use font::formats::opentype::read;
-
-        let cursor = super::write(Fixture::NotoColorEmoji);
-        let mut font = ok!(ok!(read(cursor)).pop());
         let table = ok!(font.names());
         test(&table.borrow());
     }
@@ -76,17 +60,6 @@ mod source_serif {
         test(&table.borrow());
     }
 
-    #[test]
-    fn write() {
-        use font::Case;
-        use font::formats::opentype::read;
-
-        let cursor = super::write(Fixture::SourceSerif);
-        let mut font = ok!(ok!(read(cursor)).pop());
-        let table = ok!(font.names());
-        test(&table.borrow());
-    }
-
     fn test(table: &Names) {
         let records = table.iter().collect::<Vec<_>>();
         let values = records
@@ -110,38 +83,4 @@ mod source_serif {
             ],
         );
     }
-}
-
-fn write(fixture: Fixture) -> Cursor<Vec<u8>> {
-    use font::Case;
-    use font::formats::opentype::{Disposition, read, write};
-    use font::opentype::truetype::tables::Names;
-
-    let path = crate::support::path(fixture);
-    let file = ok!(File::open(path));
-    let mut font = ok!(ok!(read(file)).pop());
-
-    let table = ok!(font.names());
-    let other = {
-        let table = table.borrow();
-        let records = table.iter().map(|(id, value)| (id, ok!(value)));
-        let language_tags = table.language_tags().map(Option::unwrap);
-        ok!(Names::from_records(
-            records,
-            language_tags,
-            &mut Default::default(),
-        ))
-    };
-    *table.borrow_mut() = other;
-
-    let mut cursor: Cursor<Vec<u8>> = Cursor::new(vec![]);
-    ok!(write(font, &mut cursor, |tag| {
-        if tag != b"name" {
-            Disposition::Retain
-        } else {
-            Disposition::Update
-        }
-    }));
-
-    Cursor::new(cursor.into_inner())
 }

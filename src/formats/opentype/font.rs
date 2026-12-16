@@ -1,9 +1,6 @@
 use std::io::Result;
 use std::ops::DerefMut;
 
-use bytewise::value::Write as _;
-use opentype::truetype::Tag;
-
 use crate::formats::opentype::cache::{Cache, Reference};
 use crate::formats::opentype::{
     axes, characters, features, metrics, names, palettes, tables, timestamps,
@@ -13,13 +10,6 @@ use crate::formats::opentype::{
 pub struct Font<T> {
     cache: Reference<Cache<T>>,
     flavor: Flavor,
-}
-
-/// A disposition.
-#[derive(Eq, PartialEq)]
-pub enum Disposition {
-    Retain,
-    Update,
 }
 
 enum Flavor {
@@ -123,41 +113,4 @@ pub fn read<T: crate::Read>(tape: Reference<T>, backend: opentype::Font) -> Resu
         });
     }
     Ok(fonts)
-}
-
-/// Write a font.
-pub fn write<T, U, F>(font: Font<T>, tape: &mut U, dispose: F) -> Result<()>
-where
-    T: crate::Read + 'static,
-    U: crate::Read + crate::Write,
-    F: Fn(&Tag) -> Disposition,
-{
-    let mut cache = font.cache.borrow_mut();
-    let version = Tag::from(cache.backend.offsets.version);
-    let records = cache.backend.offsets.records.clone();
-    let mut tables = Vec::with_capacity(records.len());
-    for record in records {
-        let disposition = if record.tag == b"head" {
-            Disposition::Update
-        } else {
-            dispose(&record.tag)
-        };
-        let data = match disposition {
-            Disposition::Retain => {
-                let mut other = cache.tape.borrow_mut();
-                other.jump(record.offset as u64)?;
-                other.take_bytes(record.size as usize)?
-            }
-            Disposition::Update => match &*record.tag {
-                b"head" => cache.font_header()?.borrow().to_bytes()?,
-                b"name" => match cache.names.as_ref() {
-                    Some(table) => table.borrow().to_bytes()?,
-                    _ => raise!("found no update for {:?}", record.tag),
-                },
-                _ => raise!("updating {:?} is not supported yet", record.tag),
-            },
-        };
-        tables.push((record.tag, data));
-    }
-    opentype::truetype::write(tape, version, tables)
 }
